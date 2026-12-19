@@ -57,6 +57,30 @@ var p2 = SaveSystem.LoadVersioned<ProgressData>("progress", 2, (fromVersion, jso
 
 框架文案 zh/en 预置（`DefaultLocalization.cs`）。你自己的文案：仿照它的字典结构 `Localization.SetTable(lang, entries)`（可从热更 PCK 里的 JSON 注入）；界面取词 `Localization.Get(key)` / 带参数 `Format(key, args)`；找不到 key 回显 key 本身（不抛异常）。切语言统一 `Localization.SetLanguage("en")`——UI 刷新靠订阅 `Localization.LanguageChanged` 重刷文本（框架各面板已接）。
 
+## 平台抽象层
+
+登录/支付/埋点走 `PlatformService`（Stub/Android/Steam 空实现，按运行环境自动选择）：
+
+```csharp
+PlatformService.ReportEvent("level_complete", new() { ["level"] = "2" });
+var uid = await PlatformService.LoginAsync();
+```
+
+对接真实 SDK 时新增 `IPlatform` 实现（如接 Steamworks.NET 的 PlatformSteam），方法体替换、接口不动。
+
+## 结算面板
+
+`ResultPanel.ShowResult(...)` 一行调出胜利/失败结算（展示即暂停，选择后恢复）：
+
+```csharp
+ResultPanel.ShowResult(this, "ui.result.victory", score,
+    onRestart: () => _ = GameFlow.Restart(),
+    onNext: () => _ = GameFlow.LoadLevel(nextLevelPath),
+    onHome: () => GameRuntime.RequestReturnToHall());
+```
+
+示例游戏在 10 分时触发（`game/games/main/scripts/LevelView.cs`），文案 key `ui.result.*`。
+
 ## 暂停与系统菜单
 
 Esc（或 Android 返回）呼出 SystemMenu：呼出即暂停（`GamePause.Pause` = 树 Paused + 主总线静音），「继续」恢复；退出游戏带二次确认。切后台自动暂停（GamePauseWatcher），回前台不自动恢复——由玩家在菜单点继续。你的游戏内界面若要在暂停时仍可交互，设 `ProcessMode = ProcessModeEnum.Always`。

@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  GODOT_BIN: ${{ github.workspace }}/godot/Godot_v4.8-stable_mono_win64_console.exe
+
+jobs:
+  test:
+    name: build + test + smoke
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Download Godot 4.8 (.NET edition)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/godotengine/godot-builds/releases/download/$env:GODOT_VERSION-stable/Godot_v$($env:GODOT_VERSION -replace '-stable','')-stable_mono_win64.zip"
+          Invoke-WebRequest -Uri $url -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot
+          Remove-Item godot.zip
+
+      - name: Build (zero warnings)
+        run: dotnet build
+
+      - name: Pure-logic tests
+        run: dotnet test --filter "FullyQualifiedName~Tests.Pure"
+
+      - name: Full-chain smoke (exit-code protocol)
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path . -- --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "smoke failed with exit code $LASTEXITCODE (0=pass 1=timeout 2=fail)" }
+
+  export:
+    name: export windows (manual)
+    needs: test
+    runs-on: windows-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Download Godot 4.8 (.NET edition) + mono export templates
+        shell: pwsh
+        run: |
+          $ver = $env:GODOT_VERSION
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot-builds/releases/download/$ver-stable/Godot_v$($ver -replace '-stable','')-stable_mono_win64.zip" -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot-builds/releases/download/$ver-stable/Godot_v$($ver -replace '-stable','')-stable_mono_export_templates.tpz" -OutFile templates.tpz
+          Expand-Archive templates.tpz -DestinationPath templates_tmp
+          New-Item -ItemType Directory -Force -Path "$env:APPDATA\Godot\export_templates\4.8.stable.mono" | Out-Null
+          Copy-Item templates_tmp/templates/* "$env:APPDATA\Godot\export_templates\4.8.stable.mono/" -Recurse -Force
+
+      - name: Export Windows Desktop
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path Build/Windows | Out-Null
+          # 注意：headless 导出会触发 Godot 4.8 上游段错误（见 Tests/README.md），这里用窗口模式
+          $p = Start-Process -FilePath "$env:GODOT_BIN" -ArgumentList '--path','.','--export-release','Windows Desktop','Build/Windows/GameTemplate.exe' -Wait -PassThru -RedirectStandardOutput export_out.log -RedirectStandardError export_err.log
+          if ($p.ExitCode -ne 0) { Get-Content export_err.log; throw "export failed with exit code $($p.ExitCode)" }
+
+      - name: Smoke the exported build
+        shell: pwsh
+        run: |
+          python tools/player_smoke.py --exe Build/Windows/GameTemplate.exe --timeout 180
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: Build/Windows/
+          retention-days: 14

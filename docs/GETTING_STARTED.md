@@ -67,9 +67,13 @@ python tools/new_game.py my_game "我的游戏"
 
 ## 6. 出包（Windows）
 
-1. 编辑器 Project → Export → Add → Windows Desktop（首次会要求安装导出模板）
-2. 配好 preset 后 Export Project（或命令行 `godot-mono --headless --export-release "Windows Desktop" Build/Windows/game.exe`）
-3. 冒烟判定：`python tools/player_smoke.py --exe Build/Windows/game.exe`（退出码 0=通过）
+导出预设已提交（`export_presets.cfg`，Windows + Android 占位）。三步：
+
+1. 装 **mono 版导出模板**：编辑器 → Editor → Manage Export Templates → Download and Edit（标准版模板跑不了 C#）
+2. 一条龙：`tools/ci.sh export`（导出 + 自动冒烟判定）；产物 `Build/Windows/`（exe + pck + .NET 运行时目录，整体分发）
+3. 或手动：编辑器导出窗口 → Windows Desktop → Export Project
+
+> ⚠ headless 导出（`--headless --export-release`）会触发 Godot 4.8 上游段错误，用编辑器窗口模式或 GitHub Actions（CI 里同样以窗口进程跑导出）。
 
 ## 7. 上线前清单
 

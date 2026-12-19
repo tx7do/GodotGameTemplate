@@ -47,8 +47,8 @@
 ```
 ① 改游戏内容（场景/关卡/配置——不动 C#）
 ② 改清单定义里的该游戏 version（如 1.0.0 → 1.0.1）
-③ 导出该游戏的 PCK 到 ServerOutput/pcks/<id>.pck
-   （编辑器导出窗口选"Export PCK/ZIP"；patch PCK 用 Patching 标签页选 Base Pack）
+③ 批量导出 PCK：`tools/ci.sh pcks`（游戏模式跑 PckBuilder，绕开 headless 编辑器 bug；
+   逐游戏把 game/games/<id>/ 打进 ServerOutput/pcks/<id>.pck 并打印 md5/size）
 ④ python tools/deploy.py --apply [--min-app-version x.y.z] [--sign-key tools/signing/private.pem]
 ⑤ 先上传 PCK，最后上传 games.json（清单存在 = 完整可加载）
 ⑥ 验证：客户端重启 → 补丁 UI 显示下载 → 进游戏确认为新内容

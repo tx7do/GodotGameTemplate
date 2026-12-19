@@ -37,6 +37,9 @@ tools/ci.sh all       # 构建 + 纯逻辑测试 + 全链路冒烟
 | 关卡流程（Additive 换关 + epoch 防竞态） | `game/common/Games/GameFlow.cs` |
 | 音频（BGM 淡入淡出/SFX/音量持久化） | `game/common/Audio/AudioManager.cs` |
 | UI 代码构建器（中文字体/面板/进度条/安全区） | `game/common/UI/UiBuilder.cs` |
+| 平台抽象层（登录/支付/埋点，Stub/Android/Steam 空实现） | `game/common/Platform/` |
+| 结算面板样板（胜利/失败 + 重开/下一关/回大厅） | `game/home/ResultPanel.cs` |
+| 多游戏 PCK 批量导出（`--build-pcks`，游戏模式跑） | `game/common/Debug/PckBuilder.cs` |
 | 编辑器工具（诊断台/本地服/脚手架/签名/切环境/冒烟） | `addons/game_template/` |
 | CLI 工具（CI/部署/新建游戏/出包冒烟/本地服） | `tools/` |
 | 单元测试（纯逻辑 38 项 + 运行时套） | `Tests/` |
@@ -89,7 +92,7 @@ tools/ci.sh all       # 构建 + 纯逻辑测试 + 全链路冒烟
 | P1 | Android/iOS 导出模板与真机验证 | C# 导出官方支持桌面稳定，移动端实验性 |
 | P2 | PCK 加密 | 导出时脚本加密 + 密钥三级对接 |
 | P3 | 游戏内壳层（暂停/结算/失败重开 prefab 化） | 当前 SystemMenu 已有暂停/继续 |
-| P4 | CI（GitHub Actions） | 本地 CI 已有 tools/ci.sh |
+| P4 | ~~CI（GitHub Actions）~~ 已有 `.github/workflows/ci.yml`（push 跑 build+测试+冒烟；导出产物手动触发） | 完成 |
 | P5 | 运行时测试套在 Godot 4.8 上恢复 | 受上游 headless 编辑器 bug 影响（见 Tests/README.md） |
 
 ## 已知边界（当前版本）
@@ -97,7 +100,7 @@ tools/ci.sh all       # 构建 + 纯逻辑测试 + 全链路冒烟
 - **C# 逻辑不参与热更**：PCK 只覆盖资源/关卡/配置；改 C# 需重新出主包（Godot 官方无 C# 程序集热更支持，这是引擎边界不是模板缺失）
 - 占位资源：示例游戏零图片/音频资产（纯代码 UI），正式项目替换成自己的
 - 运行时测试套在本机 Godot 4.8 上被上游 headless 编辑器 bug 挡住（详见 Tests/README.md），纯逻辑套 + 冒烟不受影响
-- 无导出预设默认值：首次出包需在编辑器导出窗口配一次 Windows preset（或复用 `export_presets.cfg` 若已提交）
+- 出包注意：导出模板必须装 **mono 版**（`Godot_v4.8-stable_mono_export_templates.tpz`，标准版模板跑不了 C#）；headless 导出会触发 Godot 4.8 上游段错误，用窗口模式或 CI（见 Tests/README.md）
 
 ## License
 

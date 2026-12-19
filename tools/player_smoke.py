@@ -14,8 +14,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-DESC = Path(__file__).resolve().description if False else __doc__
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="出包冒烟判定")

@@ -57,6 +57,9 @@ public static class DefaultLocalization
             ["ui.menu.exit_confirm"] = "确定退出当前游戏？",
 
             ["ui.flow.loading"] = "正在加载…",
+            ["ui.result.victory"] = "胜利！",
+            ["ui.result.defeat"] = "失败…",
+            ["ui.result.again"] = "再来一次",
 
             ["ui.sample.title"] = "示例游戏",
             ["ui.sample.add_score"] = "加分",
@@ -120,6 +123,9 @@ public static class DefaultLocalization
             ["ui.menu.exit_confirm"] = "Exit current game?",
 
             ["ui.flow.loading"] = "Loading…",
+            ["ui.result.victory"] = "Victory!",
+            ["ui.result.defeat"] = "Defeat…",
+            ["ui.result.again"] = "Play again",
 
             ["ui.sample.title"] = "Sample Game",
             ["ui.sample.add_score"] = "Add score",

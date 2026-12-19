@@ -98,12 +98,27 @@ public partial class LevelView : Node
         EventBus.Publish(new ScoreChanged(_score));
         Refresh();
         Haptics.Vibrate(20);
+        PlatformService.ReportEvent("sample_add_score", new Dictionary<string, string>
+        {
+            ["level"] = LevelId,
+            ["score"] = _score.ToString(),
+        });
 
         _savedLabel.Text = Localization.Get("ui.sample.saved");
         _savedLabel.Visible = true;
         var tween = CreateTween();
         tween.TweenInterval(1.2);
         tween.TweenCallback(Callable.From(() => _savedLabel.Visible = false));
+
+        // 10 分触发胜利结算（壳层样板演示：重开/下一关/回大厅 三路径）
+        if (_score >= 10)
+        {
+            ResultPanel.ShowResult(
+                this, "ui.result.victory", _score,
+                onRestart: () => _ = GameFlow.Restart(),
+                onNext: () => GoLevel(LevelId == "1" ? 2 : 1),
+                onHome: () => GameRuntime.RequestReturnToHall());
+        }
     }
 
     private void GoLevel(int level)

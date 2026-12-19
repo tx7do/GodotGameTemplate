@@ -1,0 +1,103 @@
+using System.Security.Cryptography;
+using Godot;
+using FileAccess = Godot.FileAccess;
+
+namespace GameTemplate.Common;
+
+/// <summary>
+/// 多游戏 PCK 批量构建器（开发工具，游戏模式下运行，绕开 headless 编辑器的上游 bug）：
+///   godot-mono --headless --path <项目> -- --build-pcks
+/// 按本地清单逐游戏把 res://game/games/<id>/ 打进 ServerOutput/pcks/<id>.pck，
+/// 打印每个 PCK 的 md5/size（可直接回填 deploy 清单），完成退出码 0。
+/// </summary>
+public static class PckBuilder
+{
+    public const string ArgName = "--build-pcks";
+
+    public static bool Requested =>
+        OS.GetCmdlineUserArgs().Contains(ArgName, StringComparer.Ordinal);
+
+    /// <summary>Bootstrap 启动时若检测到 --build-pcks 则调用；完成后 Quit(0/1)。</summary>
+    public static async void BuildAndQuit()
+    {
+        var ok = await BuildAllAsync();
+        ((SceneTree)Engine.GetMainLoop()).Quit(ok ? 0 : 1);
+    }
+
+    public static async Task<bool> BuildAllAsync()
+    {
+        var registry = LoadLocalRegistry();
+        if (registry == null || registry.Games.Count == 0)
+        {
+            GD.PushError("[PckBuilder] 清单为空或不可解析：res://game/configs/games.json");
+            return false;
+        }
+
+        var outDir = ProjectSettings.GlobalizePath("res://ServerOutput/pcks");
+        Directory.CreateDirectory(outDir);
+
+        foreach (var game in registry.Games)
+        {
+            var dir = $"res://game/games/{game.Id}";
+            if (!DirAccess.DirExistsAbsolute(dir))
+            {
+                GD.PushError($"[PckBuilder] 游戏目录不存在，跳过：{dir}");
+                continue;
+            }
+
+            var pckPath = Path.Combine(outDir, game.Id + ".pck");
+            using var packer = new PckPacker();
+            packer.PckStart(pckPath);
+            var count = 0;
+            foreach (var file in ListFilesRecursive(dir))
+            {
+                packer.AddFile(file, file);
+                count++;
+            }
+            packer.Flush();
+
+            var md5 = Convert.ToHexString(MD5.HashData(File.ReadAllBytes(pckPath))).ToLowerInvariant();
+            var size = new FileInfo(pckPath).Length;
+            GD.Print($"PCK_BUILT {game.Id} md5={md5} size={size} files={count}");
+        }
+
+        GD.Print("[PckBuilder] 全部完成 → tools/deploy.py --apply 生成服务器清单");
+        await Task.CompletedTask;
+        return true;
+    }
+
+    private static GameRegistry? LoadLocalRegistry()
+    {
+        using var file = FileAccess.Open("res://game/configs/games.json", FileAccess.ModeFlags.Read);
+        return file == null ? null : GameRegistry.Parse(file.GetAsText());
+    }
+
+    /// <summary>递归枚举目录下全部文件（res:// 路径）。</summary>
+    private static IEnumerable<string> ListFilesRecursive(string resDir)
+    {
+        using var dir = DirAccess.Open(resDir);
+        if (dir == null)
+        {
+            yield break;
+        }
+        dir.ListDirBegin();
+        var name = dir.GetNext();
+        while (name.Length > 0)
+        {
+            var child = $"{resDir}/{name}";
+            if (dir.CurrentIsDir())
+            {
+                foreach (var f in ListFilesRecursive(child))
+                {
+                    yield return f;
+                }
+            }
+            else if (!name.EndsWith(".uid") && !name.EndsWith(".import"))
+            {
+                yield return child;
+            }
+            name = dir.GetNext();
+        }
+        dir.ListDirEnd();
+    }
+}

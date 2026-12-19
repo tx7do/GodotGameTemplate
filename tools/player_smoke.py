@@ -28,7 +28,8 @@ def main() -> int:
 
     print(f"[smoke] 运行 {exe}")
     proc = subprocess.run(
-        [str(exe), "--smoke-test"],
+        # `--` 之后才是用户参数（OS.get_cmdline_user_args）；不带分隔符会被引擎吞掉
+        [str(exe), "--", "--smoke-test"],
         timeout=args.timeout,
         capture_output=True,
         text=True,

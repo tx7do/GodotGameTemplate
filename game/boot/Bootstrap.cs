@@ -29,8 +29,15 @@ public partial class Bootstrap : Node
         SmokeTest.ConfigureFromArgs();
         DebugHud.ConfigureFromArgs();
 
+        if (PckBuilder.Requested)
+        {
+            PckBuilder.BuildAndQuit();
+            return;
+        }
+
         PlayerSettings.Load();
         Localization.Init();
+        PlatformService.Init();
         _config = HotUpdateConfig.Load();
         GamePause.Bind(GetTree());
         GameRuntime.ReturnToHallHandler = ReturnToHall;

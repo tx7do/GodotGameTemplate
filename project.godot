@@ -32,6 +32,10 @@ window/stretch/aspect="keep"
 
 project/assembly_name="GameTemplate"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/game_template/plugin.cfg")
+
 [internationalization]
 
 locale/fallback="zh_CN"

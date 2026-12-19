@@ -9,4 +9,7 @@ namespace GameTemplate.Common;
 /// </summary>
 [JsonSourceGenerationOptions(WriteIndented = false)]
 [JsonSerializable(typeof(PlayerSettingsData))]
+[JsonSerializable(typeof(GameRegistry))]
+[JsonSerializable(typeof(GameInfo))]
+[JsonSerializable(typeof(GameUpdateManager.GameUpdateStateData))]
 public partial class TemplateJsonContext : JsonSerializerContext;

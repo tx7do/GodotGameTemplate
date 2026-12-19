@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HotUpdateConfig" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://game/common/Games/HotUpdateConfig.cs" id="1_cfg"]
+[ext_resource type="Script" path="res://game/common/Games/EnvironmentEntry.cs" id="2_env"]
+
+[sub_resource type="Resource" id="Resource_dev"]
+script = ExtResource("2_env")
+Name = "dev"
+BaseUrl = "http://127.0.0.1:8080"
+
+[sub_resource type="Resource" id="Resource_prod"]
+script = ExtResource("2_env")
+Name = "prod"
+BaseUrl = ""
+
+[resource]
+script = ExtResource("1_cfg")
+Environments = [SubResource("Resource_dev"), SubResource("Resource_prod")]
+ActiveEnvironment = "dev"
+Policy = 1
+EmbeddedCryptoKey = ""
+EmbeddedPublicKey = ""

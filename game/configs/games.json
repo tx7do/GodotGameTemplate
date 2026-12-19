@@ -1,0 +1,10 @@
+{
+  "games": [
+    {
+      "id": "main",
+      "name": "示例游戏",
+      "version": "1.0.0",
+      "scene": "res://game/games/main/scenes/game.tscn"
+    }
+  ]
+}

@@ -204,6 +204,8 @@ public partial class Bootstrap : Node
     {
         PatchUI.Ensure(this).Hide();
         GameHallUI.Ensure(this).Show(games, GameUpdateManager.StateLabelKey);
+        GD.Print($"[Bootstrap] hall shown: {games.Count} games");
+        SmokeTest.Pass(); // 矩阵形态的冒烟通过点 = 大厅已展示
     }
 
     private void OnForceUpdateClicked()

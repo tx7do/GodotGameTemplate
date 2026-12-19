@@ -28,7 +28,7 @@ public sealed class SaveEnvelope
 }
 
 /// <summary>
-/// 加密存档系统（对应 Unity 版 SaveSystem 的全量设计）：
+/// 加密存档系统（完整设计）：
 /// - 多槽位：0 = 默认（save/ 根，老单档行为），1..99 = save/slot_N/；当前槽持久化在 save/_active_slot.txt
 /// - 原子写 + .bak 备份：写坏自动恢复（AtomicFile）
 /// - 版本迁移：SaveVersioned/LoadVersioned 逐级 migrate

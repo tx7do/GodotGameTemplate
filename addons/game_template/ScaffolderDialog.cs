@@ -24,12 +24,14 @@ public sealed partial class ScaffolderDialog : ConfirmationDialog
 
     public override void _Ready()
     {
-        var vbox = UiBuilder.CreateVBox(new MarginContainer(), 8);
-        var margin = (MarginContainer)vbox.GetParent();
+        var margin = new MarginContainer();
         margin.AddThemeConstantOverride("margin_left", 12);
         margin.AddThemeConstantOverride("margin_right", 12);
         margin.AddThemeConstantOverride("margin_top", 12);
         margin.AddThemeConstantOverride("margin_bottom", 12);
+        AddChild(margin);
+
+        var vbox = UiBuilder.CreateVBox(margin, 8);
 
         var idRow = UiBuilder.CreateHBox(vbox, 8);
         UiBuilder.CreateLabel(idRow, "游戏 id", 15);

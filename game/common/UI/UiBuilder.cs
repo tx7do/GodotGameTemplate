@@ -65,7 +65,7 @@ public static class UiBuilder
         return label;
     }
 
-    /// <summary>纯色矩形（对应 Unity 版"白图"的用途）。</summary>
+    /// <summary>纯色矩形（占位图/底色的用途）。</summary>
     public static ColorRect CreateRect(
         Control parent, Color color, Control.MouseFilterEnum mouseFilter = Control.MouseFilterEnum.Ignore)
     {

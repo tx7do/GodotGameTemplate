@@ -3,7 +3,7 @@ using Godot;
 namespace GameTemplate.Common;
 
 /// <summary>
-/// 暂停实现：引擎树 Paused + 主总线静音（对应 Unity 版 timeScale=0 + AudioListener.pause）。
+/// 暂停实现：引擎树 Paused + 主总线静音（等效冻结时间轴 + 全局静音）。
 /// 状态与事件是纯静态，引擎侧通过 Bind 注入 SceneTree（Bootstrap 启动时绑定）。
 /// </summary>
 public static class GamePause

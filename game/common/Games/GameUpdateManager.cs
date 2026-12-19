@@ -12,8 +12,11 @@ namespace GameTemplate.Common;
 /// </summary>
 public static class GameUpdateManager
 {
-    public const int IdleTimeoutMs = 15000;
-    public const int MaxRetries = 5;
+    /// <summary>空闲超时：连续无数据判败的毫秒数（测试可注入缩短）。</summary>
+    public static int IdleTimeoutMs { get; set; } = 15000;
+
+    /// <summary>最大重试次数（测试可注入缩短）。</summary>
+    public static int MaxRetries { get; set; } = 5;
 
     private static string _cacheRoot = "";
     private static string _serverBase = "";
@@ -27,11 +30,15 @@ public static class GameUpdateManager
     public static string PrevDir => Path.Combine(CacheRoot, "pcks.prev");
     public static string StateFile => Path.Combine(PcksDir, "state.json");
 
-    private static string CacheRoot => _cacheRoot.Length > 0 ? _cacheRoot : Paths.CacheDir;
+    /// <summary>
+    /// 缓存根：Configure 注入；未注入时保持为空——绝不惰性回退到 Paths.CacheDir。
+    /// （Paths 触碰 Godot API，在无引擎进程里是段错误且无法 catch；引擎侧由 Bootstrap 启动时显式 Configure）
+    /// </summary>
+    private static string CacheRoot => _cacheRoot;
 
     public static void Configure(string? cacheRoot = null, string? serverBase = null)
     {
-        _cacheRoot = cacheRoot ?? "";
+        _cacheRoot = cacheRoot ?? Paths.CacheDir;
         _serverBase = serverBase ?? "";
     }
 
@@ -54,6 +61,10 @@ public static class GameUpdateManager
 
     public static GameLocalEntry? GetLocalState(string gameId)
     {
+        if (_cacheRoot.Length == 0)
+        {
+            return null; // 未配置缓存根：视作无本地状态（避免触碰引擎 API）
+        }
         try
         {
             var json = File.ReadAllText(StateFile);
@@ -79,10 +90,14 @@ public static class GameUpdateManager
 
     public static bool HasUpdate(GameInfo game)
     {
+        if (game.IsLocal)
+        {
+            return false; // 本地开发模式无更新语义，也不读磁盘状态
+        }
         var local = GetLocalState(game.Id);
         if (local == null)
         {
-            return !game.IsLocal;
+            return true;
         }
         return VersionUtils.Compare(game.Version, local.Version) > 0;
     }
@@ -154,7 +169,10 @@ public static class GameUpdateManager
         var stagingFile = Path.Combine(StagingDir, game.Id + ".pck");
         var url = $"{_serverBase}/pcks/{game.Pck}";
 
-        await DownloadToFileAsync(url, stagingFile, game, ct);
+        // 空闲超时覆盖整个请求生命周期（含响应头阶段）：服务器接受连接但不回数据同样判败。
+        // 每收到一段数据就 CancelAfter 续命——网络慢但活着的连接不误杀。
+        using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        await DownloadToFileAsync(url, stagingFile, game, idleCts, ct);
 
         // 校验：MD5 必须匹配才算事务第一步完成
         var actual = ComputeMd5(stagingFile);
@@ -185,26 +203,38 @@ public static class GameUpdateManager
         CurrentProgress = 1;
     }
 
-    private static async Task DownloadToFileAsync(string url, string destPath, GameInfo game, CancellationToken ct)
+    private static async Task DownloadToFileAsync(
+        string url, string destPath, GameInfo game, CancellationTokenSource idleCts, CancellationToken ct)
     {
-        using var resp = await SharedHttp.Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        idleCts.CancelAfter(IdleTimeoutMs);
+        using var resp = await SharedHttp.Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, idleCts.Token);
         resp.EnsureSuccessStatusCode();
+        idleCts.CancelAfter(IdleTimeoutMs);
 
         await using var file = File.Create(destPath);
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
-        var buffer = new byte[81920];
         long total = game.Size > 0 ? game.Size : resp.Content.Headers.ContentLength ?? 0;
-        long readSoFar = 0;
+        await CopyWithIdleTimeoutAsync(stream, file, total, url, idleCts, ct);
+    }
 
-        // 空闲超时：连续 IdleTimeoutMs 毫秒无数据才判败；每读到数据就续命（网络慢但活着的连接不误杀）
-        using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        idleCts.CancelAfter(IdleTimeoutMs);
+    /// <summary>
+    /// 带空闲超时的流拷贝：连续 IdleTimeoutMs 毫秒无数据判败（抛 IOException）；
+    /// 每读到数据就 CancelAfter 续命——网络慢但活着的连接不误杀。
+    /// 独立成函数以便无网络栈直接单测（idle timeout 契约）。
+    /// </summary>
+    public static async Task CopyWithIdleTimeoutAsync(
+        Stream source, Stream target, long total, string url,
+        CancellationTokenSource idleCts, CancellationToken ct)
+    {
+        idleCts.CancelAfter(IdleTimeoutMs); // 首读前先挂超时：服务器连头都不回/首个字节都不来也判败
+        var buffer = new byte[81920];
+        long readSoFar = 0;
         while (true)
         {
             int n;
             try
             {
-                n = await stream.ReadAsync(buffer, idleCts.Token);
+                n = await source.ReadAsync(buffer, idleCts.Token);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -214,7 +244,7 @@ public static class GameUpdateManager
             {
                 break;
             }
-            await file.WriteAsync(buffer.AsMemory(0, n), ct);
+            await target.WriteAsync(buffer.AsMemory(0, n), ct);
             readSoFar += n;
             CurrentProgress = total > 0 ? Math.Min(1.0, (double)readSoFar / total) : 0;
             idleCts.CancelAfter(IdleTimeoutMs);
@@ -281,5 +311,7 @@ public static class GameUpdateManager
         _serverBase = "";
         CurrentProgress = 0;
         CurrentGameId = "";
+        IdleTimeoutMs = 15000;
+        MaxRetries = 5;
     }
 }

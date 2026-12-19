@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <!-- gdUnit4Net 适配器配置；GODOT_BIN 也可用环境变量提供（tools/ci.sh 已设） -->
+  <TestRunParameters>
+    <Parameter name="godot_binary" value="C:\Users\yangl\scoop\apps\godot-mono\current\godot-mono.exe" />
+  </TestRunParameters>
+  <GdUnit4>
+    <Parameters>--headless</Parameters>
+  </GdUnit4>
+</RunSettings>

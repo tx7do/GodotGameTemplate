@@ -55,14 +55,18 @@ public static class RegistrySignature
         }
     }
 
-    /// <summary>按配置策略执行验签；返回 (通过, 是否需要警告)。Off 恒通过；Enforce 失败即拒载。</summary>
-    public static (bool Ok, bool Warn) CheckByPolicy(GameRegistry registry, HotUpdateConfig config)
+    /// <summary>
+    /// 按配置策略执行验签；返回 (通过, 是否需要警告)。Off 恒通过；Enforce 失败即拒载。
+    /// 注意：参数用基本类型而非 HotUpdateConfig（Resource 派生类不能脱离 Godot 引擎构造，
+    /// 纯逻辑测试无法触碰它）。
+    /// </summary>
+    public static (bool Ok, bool Warn) CheckByPolicy(GameRegistry registry, int policy, string publicKey)
     {
-        return config.Policy switch
+        return policy switch
         {
-            HotUpdateConfig.SignaturePolicy.Off => (true, false),
-            HotUpdateConfig.SignaturePolicy.Warn => (true, !Verify(registry, config.EmbeddedPublicKey)),
-            _ => (Verify(registry, config.EmbeddedPublicKey), false),
+            (int)HotUpdateConfig.SignaturePolicy.Off => (true, false),
+            (int)HotUpdateConfig.SignaturePolicy.Warn => (true, !Verify(registry, publicKey)),
+            _ => (Verify(registry, publicKey), false),
         };
     }
 }

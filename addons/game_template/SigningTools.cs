@@ -77,6 +77,6 @@ public static class SigningTools
     {
         var config = HotUpdateConfig.Load();
         config.EmbeddedPublicKey = publicPem;
-        ResourceSaver.Save(config, HotUpdateConfig.ConfigPath);
+        config.Save();
     }
 }

@@ -82,7 +82,7 @@ public partial class Bootstrap : Node
             // 验签（仅远程清单参与策略检查；Enforce 失败回落内置清单）
             if (remote != null)
             {
-                var (ok, warn) = RegistrySignature.CheckByPolicy(remote, _config);
+                var (ok, warn) = RegistrySignature.CheckByPolicy(remote, (int)_config.Policy, _config.EmbeddedPublicKey);
                 if (!ok)
                 {
                     GD.PushWarning("[Bootstrap] registry signature verify FAILED (Enforce), fallback to builtin");
@@ -95,7 +95,7 @@ public partial class Bootstrap : Node
             }
 
             // 密钥三级下发（服务器 → 清单 → 内嵌；失败不阻断）
-            var cryptoKey = await CryptoKeyFetcher.FetchAsync(_config, remote);
+            var cryptoKey = await CryptoKeyFetcher.FetchAsync(CryptoKeySources.From(_config, remote));
             if (cryptoKey != null)
             {
                 GD.Print($"[Bootstrap] crypto key resolved: {cryptoKey.Length} chars");
@@ -267,6 +267,7 @@ public partial class Bootstrap : Node
     {
         try
         {
+            GameUpdateManager.Configure(); // 缓存根默认 user://cache（引擎内调用安全）
             var dir = GameUpdateManager.PcksDir;
             if (!Directory.Exists(dir))
             {

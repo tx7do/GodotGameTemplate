@@ -34,6 +34,8 @@ game/games/<你的游戏id>/
 | 返回键 | `BackKey.PressedThisFrame`（Esc/Android 返回统一） |
 | BGM/SFX | `AudioManager.Ensure(this).PlayBgm(path)` / `PlaySfx(path)` / `SetVolumes(bgm, sfx)`（音量自动持久化） |
 | 对象池 | `new NodePool(PackedScene)` → `Get()/Release(node)`；退出时 `GameScope.OnDispose(pool.Clear)` |
+| 虚拟列表 | `VirtualList.SetData(items, rowHeight, bind)`（固定行高，万行流畅；参考 PerfDemoPanel） |
+| 结算面板 | `ResultPanel.ShowResult(...)`（见下节） |
 | 代码构建 UI | `UiBuilder.CreateLabel/CreateButton/CreatePanel/CreateProgressBar`（自带中文字体、安全区由 SafeAreaFitter.Fit 处理） |
 | 补间 | 直接用引擎内置 `CreateTween()`（框架不自研） |
 | 加载遮罩 | `LoadingOverlay.Ensure(parent).Show("key")` / `Hide()`（GameFlow 自动调用） |
@@ -56,6 +58,14 @@ var p2 = SaveSystem.LoadVersioned<ProgressData>("progress", 2, (fromVersion, jso
 ## 多语言
 
 框架文案 zh/en 预置（`DefaultLocalization.cs`）。你自己的文案：仿照它的字典结构 `Localization.SetTable(lang, entries)`（可从热更 PCK 里的 JSON 注入）；界面取词 `Localization.Get(key)` / 带参数 `Format(key, args)`；找不到 key 回显 key 本身（不抛异常）。切语言统一 `Localization.SetLanguage("en")`——UI 刷新靠订阅 `Localization.LanguageChanged` 重刷文本（框架各面板已接）。
+
+**文案随 PCK 热更**：把 `strings.<lang>.json` 放进 `game/games/<id>/i18n/`，入口场景里一行注入（补丁 PCK 挂载发生在更早的 autoload 阶段，此时读到的就是热更后的文案）：
+
+```csharp
+LocalizationFiles.LoadDirectory("res://game/games/<id>/i18n");
+```
+
+示例见 `game/games/main/i18n/`（game.sample.notice 这条公告就是热更文案，主包里有内置兜底）。
 
 ## 平台抽象层
 

@@ -40,6 +40,11 @@ tools/ci.sh all       # 构建 + 纯逻辑测试 + 全链路冒烟
 | 平台抽象层（登录/支付/埋点，Stub/Android/Steam 空实现） | `game/common/Platform/` |
 | 结算面板样板（胜利/失败 + 重开/下一关/回大厅） | `game/home/ResultPanel.cs` |
 | 多游戏 PCK 批量导出（`--build-pcks`，游戏模式跑） | `game/common/Debug/PckBuilder.cs` |
+| 热更 PCK 加密（密钥固化进主包，客户端自动解密） | `PckBuilder` + `ci.sh export` 密钥注入 |
+| 本地化热更（strings.<lang>.json 随 PCK 注入） | `game/common/Localization/LocalizationFiles.cs` |
+| 虚拟列表（固定行高，万行流畅） | `game/common/UI/VirtualList.cs` |
+| 性能演示（对象池压力 200 节点 / 万行列表） | `game/games/main/scripts/PerfDemoPanel.cs` |
+| 示例音频（代码生成的 BGM/点击音 + 音频总线布局） | `game/games/main/audio/` |
 | 编辑器工具（诊断台/本地服/脚手架/签名/切环境/冒烟） | `addons/game_template/` |
 | CLI 工具（CI/部署/新建游戏/出包冒烟/本地服） | `tools/` |
 | 单元测试（纯逻辑 38 项 + 运行时套） | `Tests/` |
@@ -90,7 +95,7 @@ tools/ci.sh all       # 构建 + 纯逻辑测试 + 全链路冒烟
 | 优先级 | 项 | 说明 |
 |---|---|---|
 | P1 | Android/iOS 导出模板与真机验证 | C# 导出官方支持桌面稳定，移动端实验性 |
-| P2 | PCK 加密 | 导出时脚本加密 + 密钥三级对接 |
+| P2 | ~~PCK 加密~~ 已完成（密钥固化进主包；轮换密钥需重发主包） | 完成 |
 | P3 | 游戏内壳层（暂停/结算/失败重开 prefab 化） | 当前 SystemMenu 已有暂停/继续 |
 | P4 | ~~CI（GitHub Actions）~~ 已有 `.github/workflows/ci.yml`（push 跑 build+测试+冒烟；导出产物手动触发） | 完成 |
 | P5 | 运行时测试套在 Godot 4.8 上恢复 | 受上游 headless 编辑器 bug 影响（见 Tests/README.md） |

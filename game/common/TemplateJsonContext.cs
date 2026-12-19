@@ -15,6 +15,7 @@ namespace GameTemplate.Common;
 [JsonSerializable(typeof(SaveEnvelope))]
 [JsonSerializable(typeof(HotUpdateConfig))]
 [JsonSerializable(typeof(EnvironmentEntry))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(AudioManager.AudioSettingsData))]
 [JsonSerializable(typeof(Games.Main.SampleData))]
 [JsonSerializable(typeof(Games.Main.SampleDataV1))]

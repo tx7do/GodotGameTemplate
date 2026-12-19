@@ -269,6 +269,13 @@ public sealed partial class DoctorWindow : Window
                 ? "未设置：存档加密将依赖服务器/清单密钥，都没有则不加密"
                 : $"已设置（{config.EmbeddedCryptoKey.Length} 字符）");
 
+        var keyFile = FileAccess.FileExists("res://game/configs/pck_encryption_key.txt");
+        AddRow(keyFile ? Status.Ok : Status.Info,
+            "PCK 加密（热更包）",
+            !keyFile
+                ? "未设置：热更 PCK 以明文下发。菜单「PCK 加密：生成密钥」开启（密钥须在导出主包前注入 project.godot，ci.sh export 自动完成）"
+                : "已设置（game/configs/pck_encryption_key.txt）——PckBuilder 导出加密，主包固化同密钥后客户端自动解密");
+
         var serverPath = ProjectSettings.GlobalizePath("res://ServerOutput/games.json");
         if (File.Exists(serverPath))
         {

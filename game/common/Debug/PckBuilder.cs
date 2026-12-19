@@ -24,6 +24,8 @@ public static class PckBuilder
         ((SceneTree)Engine.GetMainLoop()).Quit(ok ? 0 : 1);
     }
 
+    public const string EncryptionKeyFile = "res://game/configs/pck_encryption_key.txt";
+
     public static async Task<bool> BuildAllAsync()
     {
         var registry = LoadLocalRegistry();
@@ -31,6 +33,14 @@ public static class PckBuilder
         {
             GD.PushError("[PckBuilder] 清单为空或不可解析：res://game/configs/games.json");
             return false;
+        }
+
+        // PCK 加密（可选）：密钥文件 game/configs/pck_encryption_key.txt（gitignore），
+        // 与导出主包时固化的 encryption/encryption_key 必须一致——客户端才能解密热更 PCK
+        var encryptionKey = ReadEncryptionKey();
+        if (encryptionKey.Length > 0)
+        {
+            GD.Print($"[PckBuilder] PCK 加密：开启（密钥 {encryptionKey.Length} hex chars）");
         }
 
         var outDir = ProjectSettings.GlobalizePath("res://ServerOutput/pcks");
@@ -47,18 +57,20 @@ public static class PckBuilder
 
             var pckPath = Path.Combine(outDir, game.Id + ".pck");
             using var packer = new PckPacker();
-            packer.PckStart(pckPath);
+            packer.PckStart(pckPath, 32, encryptionKey.Length > 0 ? encryptionKey : "0000000000000000000000000000000000000000000000000000000000000000");
             var count = 0;
+            var encrypted = 0;
             foreach (var file in ListFilesRecursive(dir))
             {
-                packer.AddFile(file, file);
+                packer.AddFile(file, file, encryptionKey.Length > 0);
                 count++;
+                encrypted += encryptionKey.Length > 0 ? 1 : 0;
             }
             packer.Flush();
 
             var md5 = Convert.ToHexString(MD5.HashData(File.ReadAllBytes(pckPath))).ToLowerInvariant();
             var size = new FileInfo(pckPath).Length;
-            GD.Print($"PCK_BUILT {game.Id} md5={md5} size={size} files={count}");
+            GD.Print($"PCK_BUILT {game.Id} md5={md5} size={size} files={count} encrypted={encrypted}");
         }
 
         GD.Print("[PckBuilder] 全部完成 → tools/deploy.py --apply 生成服务器清单");
@@ -70,6 +82,14 @@ public static class PckBuilder
     {
         using var file = FileAccess.Open("res://game/configs/games.json", FileAccess.ModeFlags.Read);
         return file == null ? null : GameRegistry.Parse(file.GetAsText());
+    }
+
+    /// <summary>读 PCK 加密密钥（64 位小写 hex；文件缺失/格式不符 = 不加密）。</summary>
+    private static string ReadEncryptionKey()
+    {
+        using var file = FileAccess.Open(EncryptionKeyFile, FileAccess.ModeFlags.Read);
+        var key = file?.GetAsText().Trim() ?? "";
+        return key.Length == 64 && key.All(Uri.IsHexDigit) ? key.ToLowerInvariant() : "";
     }
 
     /// <summary>递归枚举目录下全部文件（res:// 路径）。</summary>

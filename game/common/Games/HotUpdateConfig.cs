@@ -46,6 +46,7 @@ public sealed class HotUpdateConfig
     [JsonPropertyName("embedded_public_key")]
     public string EmbeddedPublicKey { get; set; } = "";
 
+
     /// <summary>当前环境的服务器根地址（清单与 PCK 都从这里拼 URL）。</summary>
     public string ServerBaseUrl
     {

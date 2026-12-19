@@ -23,6 +23,7 @@ public partial class GameTemplatePlugin : EditorPlugin
         AddItem("新建游戏…", OpenScaffolder);
         AddItem("签名：生成密钥对", GenerateKeys);
         AddItem("签名：签名服务器清单", SignRegistry);
+        AddItem("PCK 加密：生成密钥", GeneratePckEncryptionKey);
 
         // 按配置里的环境列表动态生成切换项
         var config = HotUpdateConfig.Load();
@@ -95,6 +96,16 @@ public partial class GameTemplatePlugin : EditorPlugin
         GD.Print(error == null
             ? $"[Plugin] 密钥对已生成：{SigningTools.SigningDir}/（私钥 gitignore，公钥已写入配置）"
             : $"[Plugin] 生成失败：{error}");
+    }
+
+    private static void GeneratePckEncryptionKey()
+    {
+        var key = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        var path = ProjectSettings.GlobalizePath("res://game/configs/pck_encryption_key.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, key);
+        GD.Print("[Plugin] PCK 加密密钥已写入 game/configs/pck_encryption_key.txt（gitignore，不入库）。"
+            + "⚠ 密钥必须在导出主包前注入 project.godot（ci.sh export 自动完成）；轮换密钥 = 重发主包");
     }
 
     private static void SignRegistry()

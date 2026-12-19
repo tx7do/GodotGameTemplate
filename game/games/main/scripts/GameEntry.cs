@@ -14,13 +14,14 @@ public partial class GameEntry : Node
     {
         // 会话件随场景生灭；GameScope 登记是给静态订阅/池等非节点资源兜底
         var audio = AudioManager.Ensure(this);
-        // BGM/SFX 用法（示例无音频资产，保持零资产原则）：
-        //   audio.PlayBgm("res://game/games/main/audio/bgm.ogg");
-        //   audio.PlaySfx("res://game/games/main/audio/click.ogg");
+        audio.PlayBgm("res://game/games/main/audio/bgm_loop.wav"); // 示例音频（代码生成，可整体替换）
         _ = audio;
 
         GamePauseWatcher.Ensure(this);
         SystemMenu.Ensure(this);
+
+        // 多语言热更示例：补丁 PCK 已在 autoload _EnterTree 挂载，这里注入的游戏文案表即热更后的版本
+        LocalizationFiles.LoadDirectory("res://game/games/main/i18n");
 
         _ = GameFlow.LoadLevel("res://game/games/main/scenes/levels/level1.tscn");
     }

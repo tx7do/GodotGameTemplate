@@ -21,6 +21,7 @@ public partial class Bootstrap : Node
     public override void _EnterTree()
     {
         // 补丁加载必须发生在任何资源 preload 之前：autoload 的 _EnterTree 早于主场景加载
+        GameUpdateManager.Configure();
         ApplyLocalPatches();
     }
 

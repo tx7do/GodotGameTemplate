@@ -36,8 +36,9 @@ public sealed partial class AudioManager : Node
 
     public override void _Ready()
     {
-        _bgm = new AudioStreamPlayer { Name = "Bgm" };
-        _sfx = new AudioStreamPlayer { Name = "Sfx" };
+        // 走独立总线（default_bus_layout.tres：Master/Bgm/Sfx），便于后续按总线做混音/设置
+        _bgm = new AudioStreamPlayer { Name = "Bgm", Bus = "Bgm" };
+        _sfx = new AudioStreamPlayer { Name = "Sfx", Bus = "Sfx" };
         AddChild(_bgm);
         AddChild(_sfx);
         LoadVolumes();

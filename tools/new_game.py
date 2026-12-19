@@ -46,7 +46,7 @@ using GameTemplate.Common;
 namespace GameTemplate.Games.{pascal};
 
 /// <summary>
-/// 最小关卡模板：加分 + 返回大厅。按需扩展（EventBus/GameFlow/槽位参考 main 示例）。
+/// 最小关卡模板：加分（埋点+自动结算演示）+ 返回大厅。按需扩展（EventBus/GameFlow/槽位参考 main 示例）。
 /// </summary>
 public partial class LevelView : Node
 {{
@@ -63,9 +63,27 @@ public partial class LevelView : Node
         root.AddChild(center);
         var box = UiBuilder.CreateVBox(center, 10);
         var scoreLabel = UiBuilder.CreateLabel(box, "0", 24, align: HorizontalAlignment.Center);
-        UiBuilder.CreateButton(box, "加分", 18, () => scoreLabel.Text = (++_score).ToString());
+        UiBuilder.CreateButton(box, "加分", 18, OnAddScore);
         UiBuilder.CreateButton(box, "返回大厅", 14, () => GameRuntime.RequestReturnToHall());
         _ = LevelId;
+    }}
+
+    private void OnAddScore()
+    {{
+        _score++;
+        PlatformService.ReportEvent("score_gained", new Dictionary<string, string>
+        {{
+            ["level"] = LevelId,
+            ["score"] = _score.ToString(),
+        }});
+
+        // 10 分触发胜利结算（壳层样板演示）
+        if (_score >= 10)
+        {{
+            ResultPanel.ShowResult(this, "ui.result.victory", _score,
+                onRestart: () => _ = GameFlow.Restart(),
+                onHome: () => GameRuntime.RequestReturnToHall());
+        }}
     }}
 }}
 '''

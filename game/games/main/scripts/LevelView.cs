@@ -21,6 +21,7 @@ public partial class LevelView : Node
     private int _score;
     private Label _titleLabel = null!;
     private Label _scoreLabel = null!;
+    private Label _noticeLabel = null!;
     private Label _savedLabel = null!;
 
     public override void _Ready()
@@ -29,6 +30,8 @@ public partial class LevelView : Node
         var data = SaveSystem.LoadVersioned<SampleData>(SaveKey, SaveVersion, Migrate);
         _score = data?.Score ?? 0;
         Refresh();
+        Localization.LanguageChanged += RefreshNotice;
+        RefreshNotice();
     }
 
     /// <summary>版本迁移链：v1（只有 score）→ v2（加 level 字段）。</summary>
@@ -78,11 +81,18 @@ public partial class LevelView : Node
             UiBuilder.CreateButton(slotRow, Localization.Format("ui.sample.slot", slot), 14, () => SwitchSlot(captured));
         }
 
+        // 性能演示入口（对象池压力 + 万行虚拟列表，示例件可删）
+        UiBuilder.CreateButton(box, "性能演示", 14, () => PerfDemoPanel.Toggle(this));
+
         var backButton = UiBuilder.CreateButton(box, Localization.Get("ui.menu.exit_game"), 14,
             () => GameRuntime.RequestReturnToHall());
 
         _savedLabel = UiBuilder.CreateLabel(box, "", 13, UiBuilder.TextMuted, HorizontalAlignment.Center);
         _savedLabel.Visible = false;
+
+        // 多语言热更示例：game.sample.notice 默认来自主包，热更 PCK 注入后变为热更文案
+        _noticeLabel = UiBuilder.CreateLabel(box, "", 12, UiBuilder.Accent, HorizontalAlignment.Center, autowrap: true);
+        _noticeLabel.CustomMinimumSize = new Vector2(420, 0);
 
         var hint = UiBuilder.CreateLabel(box, Localization.Get("ui.sample.hint"), 12, UiBuilder.TextMuted,
             HorizontalAlignment.Center, autowrap: true);
@@ -96,6 +106,7 @@ public partial class LevelView : Node
         _score++;
         SaveSystem.SaveVersioned(SaveKey, new SampleData { Score = _score, Level = LevelId }, SaveVersion);
         EventBus.Publish(new ScoreChanged(_score));
+        AudioManager.Instance?.PlaySfx("res://game/games/main/audio/click.wav");
         Refresh();
         Haptics.Vibrate(20);
         PlatformService.ReportEvent("sample_add_score", new Dictionary<string, string>
@@ -136,6 +147,11 @@ public partial class LevelView : Node
         var data = SaveSystem.LoadVersioned<SampleData>(SaveKey, SaveVersion, Migrate);
         _score = data?.Score ?? 0;
         Refresh();
+    }
+
+    private void RefreshNotice()
+    {
+        _noticeLabel.Text = Localization.Get("game.sample.notice");
     }
 
     private void Refresh()

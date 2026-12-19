@@ -63,7 +63,18 @@
 - [ ] min_app_version 按发版计划设置（或留空）
 - [ ] 密钥三级至少配一级（否则存档不加密——确认这是有意的）
 
+## PCK 加密（热更包）
+
+- 算法：Godot 导出级 AES-256（PckPacker 逐文件加密）
+- 密钥：`game/configs/pck_encryption_key.txt`（64 位 hex，**gitignore 不入库**）；菜单「PCK 加密：生成密钥」生成
+- **关键约束**：解密密钥在导出主包时固化进引擎（启动时读一次 project.godot 的 `encryption/encryption_key`，运行时注入无效）——所以：
+  1. 导出主包前必须注入密钥（`ci.sh export` 自动完成：注入 project.godot → 导出 → 还原）
+  2. 热更 PCK 用同一密钥加密（`ci.sh pcks` 读密钥文件）
+  3. **轮换密钥 = 重发主包**
+- 未设置密钥时全程明文（现状默认），开启后：`ci.sh pcks` 重出 PCK → deploy → 客户端下载即解密挂载
+
+自检：诊断台「上线预检」显示密钥文件状态；端到端验证=清客户端缓存 → 起本地服 → 跑成品 exe 冒烟（下载加密 PCK 并解密进入）。
+
 ## 明确不做的
 
-- PCK 加密（导出脚本加密 + 运行时解密密钥对接）——路线图 P2
 - 代码混淆/PE 头擦除/反调试——C# 随主包分发，Godot 生态无对应成熟方案，见 README 已知边界

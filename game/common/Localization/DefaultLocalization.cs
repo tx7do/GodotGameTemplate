@@ -57,6 +57,7 @@ public static class DefaultLocalization
             ["ui.menu.exit_confirm"] = "确定退出当前游戏？",
 
             ["ui.flow.loading"] = "正在加载…",
+            ["game.sample.notice"] = "默认公告：本条来自主包内置文案（可被热更 PCK 覆盖）",
             ["ui.result.victory"] = "胜利！",
             ["ui.result.defeat"] = "失败…",
             ["ui.result.again"] = "再来一次",
@@ -123,6 +124,7 @@ public static class DefaultLocalization
             ["ui.menu.exit_confirm"] = "Exit current game?",
 
             ["ui.flow.loading"] = "Loading…",
+            ["game.sample.notice"] = "Default notice: built into the app package (can be overridden by hot-update PCK)",
             ["ui.result.victory"] = "Victory!",
             ["ui.result.defeat"] = "Defeat…",
             ["ui.result.again"] = "Play again",

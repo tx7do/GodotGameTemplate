@@ -1,7 +1,13 @@
 {
   "environments": [
-    { "name": "dev", "base_url": "http://127.0.0.1:8080" },
-    { "name": "prod", "base_url": "" }
+    {
+      "name": "dev",
+      "base_url": "http://127.0.0.1:8080"
+    },
+    {
+      "name": "prod",
+      "base_url": ""
+    }
   ],
   "active_environment": "dev",
   "policy": "Warn",

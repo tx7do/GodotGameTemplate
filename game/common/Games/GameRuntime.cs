@@ -7,6 +7,9 @@ namespace GameTemplate.Common;
 /// </summary>
 public static class GameRuntime
 {
+    /// <summary>App 版本在 project.godot 里的设置键。</summary>
+    public const string AppVersionKey = "application/config/version";
+
     public static Action? ReturnToHallHandler { get; set; }
 
     public static string? CurrentGameId { get; set; }

@@ -13,7 +13,6 @@ namespace GameTemplate.Boot;
 /// </summary>
 public partial class Bootstrap : Node
 {
-    public const string AppVersionKey = "application/config/version";
     public const string BootScenePath = "res://game/boot/boot.tscn";
 
     private HotUpdateConfig _config = new();
@@ -27,6 +26,9 @@ public partial class Bootstrap : Node
 
     public override void _Ready()
     {
+        SmokeTest.ConfigureFromArgs();
+        DebugHud.ConfigureFromArgs();
+
         PlayerSettings.Load();
         Localization.Init();
         _config = HotUpdateConfig.Load();
@@ -37,9 +39,17 @@ public partial class Bootstrap : Node
         patchUi.RetryRequested += () => _ = RunFlowAsync();
         patchUi.UpdateRequested += OnForceUpdateClicked;
 
+        // 设置面板热更加载前就可用（大厅右上角与游戏内系统菜单共用）
+        SettingsPanel.Ensure(this);
         ScreenFader.Ensure(this).SetImmediate(false);
+        DebugHud.Ensure(this);
 
         _ = RunFlowAsync();
+    }
+
+    public override void _Process(double delta)
+    {
+        SmokeTest.TickTimeout(delta);
     }
 
     // ---- 六步流程 ----
@@ -100,7 +110,7 @@ public partial class Bootstrap : Node
             }
 
             // ④ 强更门禁
-            var appVersion = ProjectSettings.GetSetting(AppVersionKey, "0.0.0").AsString();
+            var appVersion = ProjectSettings.GetSetting(GameRuntime.AppVersionKey, "0.0.0").AsString();
             if (registry.MinAppVersion.Length > 0 && VersionUtils.IsBelow(appVersion, registry.MinAppVersion))
             {
                 patchUi.ShowForceUpdate();
@@ -144,6 +154,7 @@ public partial class Bootstrap : Node
             if (!ok)
             {
                 patchUi.ShowFailed();
+                SmokeTest.Fail("download failed");
                 return;
             }
             ApplyGamePck(game);
@@ -160,10 +171,12 @@ public partial class Bootstrap : Node
         {
             GD.PushError($"[Bootstrap] change scene failed: {game.Scene} ({error})");
             patchUi.ShowFailed();
+            SmokeTest.Fail("change scene failed");
             return;
         }
         fader.Reveal(0.25f);
         GD.Print($"[Bootstrap] entered game: {game.Id}@{game.Version}");
+        SmokeTest.Pass();
     }
 
     /// <summary>契约桥回调：游戏内「返回大厅」统一入口。先清场再重跑流程。</summary>

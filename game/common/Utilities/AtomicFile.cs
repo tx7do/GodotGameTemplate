@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace GameTemplate.Common;
 
 /// <summary>
@@ -11,6 +13,11 @@ public static class AtomicFile
 
     public static void WriteAllText(string path, string content)
     {
+        WriteAllBytes(path, Encoding.UTF8.GetBytes(content));
+    }
+
+    public static void WriteAllBytes(string path, byte[] content)
+    {
         var dir = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(dir))
         {
@@ -18,7 +25,7 @@ public static class AtomicFile
         }
 
         var tmp = path + TempSuffix;
-        File.WriteAllText(tmp, content);
+        File.WriteAllBytes(tmp, content);
         if (File.Exists(path))
         {
             File.Copy(path, path + BackupSuffix, overwrite: true);
@@ -56,6 +63,24 @@ public static class AtomicFile
         File.Copy(bak, path, overwrite: true);
         return true;
     }
+
+    /// <summary>按字节读取；目标缺失时自动从 .bak 恢复并回写。两处都缺失则抛异常。</summary>
+    public static byte[] ReadAllBytes(string path)
+    {
+        if (!File.Exists(path))
+        {
+            var bak = path + BackupSuffix;
+            if (File.Exists(bak))
+            {
+                File.Copy(bak, path);
+                return File.ReadAllBytes(path);
+            }
+            throw new FileNotFoundException($"file not found: {path}");
+        }
+        return File.ReadAllBytes(path);
+    }
+
+    public static bool Exists(string path) => File.Exists(path);
 
     /// <summary>删除目标及其 .tmp/.bak 残留，任一缺失都视为成功。</summary>
     public static void Delete(string path)

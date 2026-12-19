@@ -12,4 +12,8 @@ namespace GameTemplate.Common;
 [JsonSerializable(typeof(GameRegistry))]
 [JsonSerializable(typeof(GameInfo))]
 [JsonSerializable(typeof(GameUpdateManager.GameUpdateStateData))]
+[JsonSerializable(typeof(SaveEnvelope))]
+[JsonSerializable(typeof(AudioManager.AudioSettingsData))]
+[JsonSerializable(typeof(Games.Main.SampleData))]
+[JsonSerializable(typeof(Games.Main.SampleDataV1))]
 public partial class TemplateJsonContext : JsonSerializerContext;

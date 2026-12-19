@@ -65,19 +65,6 @@ public static class UiBuilder
         return label;
     }
 
-    public static Button CreateButton(Control parent, string text, int fontSize = 18, Action? onPressed = null)
-    {
-        var button = new Button { Text = text };
-        button.AddThemeFontOverride("font", CjkFont);
-        button.AddThemeFontSizeOverride("font_size", fontSize);
-        if (onPressed != null)
-        {
-            button.Pressed += onPressed;
-        }
-        parent.AddChild(button);
-        return button;
-    }
-
     /// <summary>纯色矩形（对应 Unity 版"白图"的用途）。</summary>
     public static ColorRect CreateRect(
         Control parent, Color color, Control.MouseFilterEnum mouseFilter = Control.MouseFilterEnum.Ignore)
@@ -136,5 +123,41 @@ public static class UiBuilder
         bar.AddThemeStyleboxOverride("fill", fg);
         parent.AddChild(bar);
         return bar;
+    }
+
+    /// <summary>给控件应用共享中文字体（Button/OptionButton/CheckButton 等文本控件）。</summary>
+    public static void CjkFontApply(Control control, int fontSize = 16)
+    {
+        control.AddThemeFontOverride("font", CjkFont);
+        control.AddThemeFontSizeOverride("font_size", fontSize);
+    }
+
+    public static Button CreateButton(Control parent, string text, int fontSize = 18, Action? onPressed = null, bool autoFont = true)
+    {
+        var button = new Button { Text = text };
+        if (autoFont)
+        {
+            CjkFontApply(button, fontSize);
+        }
+        if (onPressed != null)
+        {
+            button.Pressed += onPressed;
+        }
+        parent.AddChild(button);
+        return button;
+    }
+
+    public static OptionButton CreateOptionButton(int fontSize = 16)
+    {
+        var option = new OptionButton();
+        CjkFontApply(option, fontSize);
+        return option;
+    }
+
+    public static CheckButton CreateCheckButton(int fontSize = 16)
+    {
+        var check = new CheckButton();
+        CjkFontApply(check, fontSize);
+        return check;
     }
 }

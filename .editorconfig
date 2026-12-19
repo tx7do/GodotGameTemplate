@@ -1,0 +1,22 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{cs}]
+indent_style = space
+indent_size = 4
+
+# Godot 文本资源（编辑器序列化用 tab，保持一致避免无谓 diff）
+[*.{godot,tscn,tres,cfg}]
+indent_style = tab
+insert_final_newline = true
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.py]
+indent_style = space
+indent_size = 4

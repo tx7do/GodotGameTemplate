@@ -21,5 +21,23 @@ mono_crash.*.json
 
 # Export outputs
 *.exe
-# Uncomment if your project does not version PCK files as runtime dependencies.
-# *.pck
+# PCK 是热更产物，一律不入库（tools/deploy.py 生成到 ServerOutput/）
+*.pck
+
+# Build artifacts
+Build/
+ServerOutput/
+
+# Signing keys（tools/signing 生成，私钥绝不入库）
+tools/signing/
+crypto.key
+
+# .NET
+bin/
+obj/
+TestResults/
+
+# IDE
+.vs/
+.vscode/
+.idea/

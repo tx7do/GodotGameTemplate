@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- 全解决方案统一 C# 规约：Godot C# 风格指南（PascalCase 方法、_camelCase 私有字段） -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- 仓库为 SHA-256 对象格式，SourceLink 只认 SHA-1，整体关闭 -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <SourceLinkEnabled>false</SourceLinkEnabled>
+    <!-- 导出后反射会被裁剪：JSON 一律走源生成器（TemplateJsonContext），不用反射序列化 -->
+  </PropertyGroup>
+
+</Project>

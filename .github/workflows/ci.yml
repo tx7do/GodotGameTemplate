@@ -16,6 +16,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        env:
+          # 仓库为 SHA-256 对象格式；checkout 内部 git init 默认生成 SHA-1 仓库，
+          # 随后 fetch 报 fatal: mismatched algorithms: client sha1; server sha256。
+          # 通过 GIT_DEFAULT_HASH 让 git init 直接生成 SHA-256 仓库。
+          GIT_DEFAULT_HASH: sha256
         with:
           # 仓库为 SHA-256 对象格式；checkout 默认按原始 SHA 浅取 ref 在 GitHub 上解析失败（couldn't find remote ref），改按分支浅取
           ref: ${{ github.head_ref || github.ref_name }}
@@ -52,6 +57,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
         with:
           ref: ${{ github.head_ref || github.ref_name }}
 

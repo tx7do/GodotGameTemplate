@@ -16,6 +16,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 仓库为 SHA-256 对象格式；checkout 默认按原始 SHA 浅取 ref 在 GitHub 上解析失败（couldn't find remote ref），改按分支浅取
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
@@ -49,6 +52,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4

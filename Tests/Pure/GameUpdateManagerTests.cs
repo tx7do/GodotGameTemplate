@@ -33,9 +33,9 @@ public sealed class GameUpdateManagerTests
     {
         _server.Dispose();
         GameUpdateManager.ResetForTests();
-        if (Directory.Exists(Path.Combine(Path.GetTempPath(), "ggt_tests")))
+        if (Directory.Exists(_cacheRoot))
         {
-            Directory.Delete(Path.Combine(Path.GetTempPath(), "ggt_tests"), recursive: true);
+            Directory.Delete(_cacheRoot, recursive: true);
         }
     }
 
@@ -163,6 +163,9 @@ public sealed class GameUpdateManagerTests
         AssertThat(await GameUpdateManager.DownloadGameAsync(v2)).IsTrue();
         var current = File.ReadAllBytes(Path.Combine(GameUpdateManager.PcksDir, "main.pck"));
         AssertThat(current).ContainsExactly(v2Content);
+        var prevPath = Path.Combine(GameUpdateManager.PrevDir, "main.pck");
+        AssertThat(File.Exists(prevPath)).IsTrue();
+        AssertThat(File.ReadAllBytes(prevPath)).ContainsExactly("VERSION_ONE"u8.ToArray());
         AssertThat(GameUpdateManager.GetLocalState("main")!.Version).IsEqual("1.0.2");
     }
 

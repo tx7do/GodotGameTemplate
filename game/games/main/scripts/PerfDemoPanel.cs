@@ -53,6 +53,7 @@ public sealed partial class PerfDemoPanel : CanvasLayer
         panel._cubeScene = new PackedScene();
         var sample = new ColorRect { Color = UiBuilder.Accent, Size = new Vector2(12, 12) };
         panel._cubeScene.Pack(sample);
+        sample.Free();
 
         var poolRow = UiBuilder.CreateHBox(vbox, 10);
         panel._poolLabel = UiBuilder.CreateLabel(poolRow, "池：未使用", 14, UiBuilder.TextMuted);

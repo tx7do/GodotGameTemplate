@@ -24,6 +24,7 @@ public sealed partial class VirtualList : ScrollContainer
     private readonly List<Control> _liveRows = new();
     private readonly List<Control> _idleRows = new();
     private readonly Dictionary<Control, int> _rowIndex = new();
+    private readonly HashSet<int> _liveIndices = new();
 
     public override void _Ready()
     {
@@ -42,6 +43,10 @@ public sealed partial class VirtualList : ScrollContainer
         _createRow = createRow ?? DefaultCreateRow;
         _bind = bind;
         ClearRows();
+        if (_content == null)
+        {
+            return;
+        }
         _content.CustomMinimumSize = new Vector2(0, items.Count * rowHeight);
         UpdateVisibleRows();
     }
@@ -50,7 +55,10 @@ public sealed partial class VirtualList : ScrollContainer
     {
         _items = [];
         ClearRows();
-        _content.CustomMinimumSize = Vector2.Zero;
+        if (_content != null)
+        {
+            _content.CustomMinimumSize = Vector2.Zero;
+        }
     }
 
     private static Control DefaultCreateRow()
@@ -69,6 +77,7 @@ public sealed partial class VirtualList : ScrollContainer
             row.QueueFree();
         }
         _liveRows.Clear();
+        _liveIndices.Clear();
         foreach (var row in _idleRows)
         {
             row.QueueFree();
@@ -103,6 +112,7 @@ public sealed partial class VirtualList : ScrollContainer
             {
                 row.Visible = false;
                 _rowIndex.Remove(row);
+                _liveIndices.Remove(idx);
                 _liveRows.RemoveAt(i);
                 _idleRows.Add(row);
             }
@@ -111,7 +121,7 @@ public sealed partial class VirtualList : ScrollContainer
         // 填充范围内缺的行
         for (var idx = first; idx <= last; idx++)
         {
-            if (_rowIndex.ContainsValue(idx))
+            if (_liveIndices.Contains(idx))
             {
                 continue;
             }
@@ -125,6 +135,7 @@ public sealed partial class VirtualList : ScrollContainer
             }
             _bind?.Invoke(row, idx);
             _rowIndex[row] = idx;
+            _liveIndices.Add(idx);
             _liveRows.Add(row);
         }
     }

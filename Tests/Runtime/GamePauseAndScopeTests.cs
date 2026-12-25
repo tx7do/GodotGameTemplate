@@ -93,7 +93,7 @@ public sealed class GameScopeTests
 
         GameScope.DisposeAll();
         AssertThat(order).ContainsExactly("second", "first"); // 逆序
-        AssertThat(GodotObject.IsInstanceValid(node)).IsFalse(); // 节点已释放
+        AssertThat(node.IsQueuedForDeletion()).IsTrue(); // QueueFree() 在帧末释放
         AssertThat(GameScope.TrackedCount).IsEqual(0);
         AssertThat(GameScope.DisposerCount).IsEqual(0);
     }

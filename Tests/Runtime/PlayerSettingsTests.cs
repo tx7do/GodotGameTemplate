@@ -60,7 +60,7 @@ public sealed class PlayerSettingsTests
     {
         PlayerSettings.Apply(music: false, sfx: false, vibration: false, frameRate: 120);
         AssertThat(_events).HasSize(1);
-        AssertThat(_events[0].Field).IsEmpty(); // 批量变更 field 为空
+        AssertThat(_events[0].Field).IsNull(); // 批量变更 field 为 null
         AssertThat(PlayerSettings.Music).IsFalse();
         AssertThat(PlayerSettings.TargetFrameRate).IsEqual(120);
         // 引擎帧率已应用

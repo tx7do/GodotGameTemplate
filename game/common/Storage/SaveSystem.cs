@@ -69,6 +69,28 @@ public static class SaveSystem
 
     public static int ActiveSlot => _activeSlot;
 
+    /// <summary>启动时从磁盘恢复上次选中的存档槽位。</summary>
+    public static void LoadActiveSlot()
+    {
+        try
+        {
+            var path = Path.Combine(Paths.SaveDir, ActiveSlotFile);
+            if (!File.Exists(path))
+            {
+                return;
+            }
+            var text = AtomicFile.ReadAllText(path).Trim();
+            if (int.TryParse(text, out var slot) && slot >= 0 && slot <= MaxSlot)
+            {
+                _activeSlot = slot;
+            }
+        }
+        catch (Exception e)
+        {
+            GD.PushWarning($"[SaveSystem] load active slot failed: {e.Message}");
+        }
+    }
+
     public static void SwitchSlot(int slot)
     {
         if (slot < 0 || slot > MaxSlot)
@@ -236,19 +258,26 @@ public static class SaveSystem
         int version;
         try
         {
-            var envelope = JsonSerializer.Deserialize(raw, TemplateJsonContext.Default.SaveEnvelope);
-            if (envelope == null)
+            using var doc = JsonDocument.Parse(raw);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                doc.RootElement.TryGetProperty("v", out var vProp) &&
+                doc.RootElement.TryGetProperty("d", out var dProp) &&
+                vProp.TryGetInt32(out var v) &&
+                dProp.ValueKind == JsonValueKind.String)
             {
-                return default;
+                version = v;
+                data = dProp.GetString() ?? "";
             }
-            version = envelope.Version;
-            data = envelope.Data;
+            else
+            {
+                // 老格式（无信封）：直接按当前版本解析
+                version = currentVersion;
+                data = raw;
+            }
         }
         catch (Exception)
         {
-            // 老格式（无信封）：直接按当前版本解析
-            version = currentVersion;
-            data = raw;
+            return default;
         }
 
         while (version < currentVersion)
@@ -333,7 +362,11 @@ public static class SaveSystem
     private static string Decrypt(byte[] bytes)
     {
         var key = _aesKey ?? throw new InvalidOperationException("encrypted save but no key set");
-        var ivLen = 16;
+        const int ivLen = 16;
+        if (bytes.Length < Magic.Length + ivLen)
+        {
+            throw new InvalidDataException($"encrypted save too short: {bytes.Length} bytes");
+        }
         var iv = bytes.AsSpan(Magic.Length, ivLen).ToArray();
         var cipher = bytes.AsSpan(Magic.Length + ivLen).ToArray();
 

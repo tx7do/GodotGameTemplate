@@ -37,6 +37,7 @@ public partial class Bootstrap : Node
         }
 
         PlayerSettings.Load();
+        SaveSystem.LoadActiveSlot();
         Localization.Init();
         PlatformService.Init();
         _config = HotUpdateConfig.Load();
@@ -88,6 +89,7 @@ public partial class Bootstrap : Node
             }
 
             // 验签（仅远程清单参与策略检查；Enforce 失败回落内置清单）
+            var keySourceRegistry = remote;
             if (remote != null)
             {
                 var (ok, warn) = RegistrySignature.CheckByPolicy(remote, (int)_config.Policy, _config.EmbeddedPublicKey);
@@ -95,6 +97,7 @@ public partial class Bootstrap : Node
                 {
                     GD.PushWarning("[Bootstrap] registry signature verify FAILED (Enforce), fallback to builtin");
                     registry = builtin ?? registry;
+                    keySourceRegistry = null;
                 }
                 else if (warn)
                 {
@@ -103,10 +106,11 @@ public partial class Bootstrap : Node
             }
 
             // 密钥三级下发（服务器 → 清单 → 内嵌；失败不阻断）
-            var cryptoKey = await CryptoKeyFetcher.FetchAsync(CryptoKeySources.From(_config, remote));
+            var cryptoKey = await CryptoKeyFetcher.FetchAsync(CryptoKeySources.From(_config, keySourceRegistry));
             if (cryptoKey != null)
             {
-                GD.Print($"[Bootstrap] crypto key resolved: {cryptoKey.Length} chars");
+                SaveSystem.SetEncryptionKey(cryptoKey);
+                GD.Print($"[Bootstrap] crypto key resolved and applied: {cryptoKey.Length} chars");
             }
 
             // ③ 停服维护阻断
@@ -121,6 +125,7 @@ public partial class Bootstrap : Node
             var appVersion = ProjectSettings.GetSetting(GameRuntime.AppVersionKey, "0.0.0").AsString();
             if (registry.MinAppVersion.Length > 0 && VersionUtils.IsBelow(appVersion, registry.MinAppVersion))
             {
+                _forceUpdateUrl = registry.AppUpdateUrl;
                 patchUi.ShowForceUpdate();
                 return;
             }
@@ -191,6 +196,7 @@ public partial class Bootstrap : Node
     private void ReturnToHall()
     {
         GamePause.Resume();
+        GameFlow.UnloadCurrent();
         GameScope.DisposeAll();
         EventBus.Clear();
         GameRuntime.CurrentGameId = null;
@@ -208,17 +214,30 @@ public partial class Bootstrap : Node
 
     // ---- 大厅 ----
 
+    private bool _hallWired;
+
     private void ShowHall(List<GameInfo> games)
     {
         PatchUI.Ensure(this).Hide();
-        GameHallUI.Ensure(this).Show(games, GameUpdateManager.StateLabelKey);
+        var hall = GameHallUI.Ensure(this);
+        if (!_hallWired)
+        {
+            hall.EnterRequested += game => _ = EnterGameAsync(game);
+            hall.SettingsRequested += () => SettingsPanel.Ensure(this).Show();
+            _hallWired = true;
+        }
+        hall.Show(games, GameUpdateManager.StateLabelKey);
         GD.Print($"[Bootstrap] hall shown: {games.Count} games");
         SmokeTest.Pass(); // 矩阵形态的冒烟通过点 = 大厅已展示
     }
 
+    private string? _forceUpdateUrl;
+
     private void OnForceUpdateClicked()
     {
-        var url = LoadBuiltinFullRegistry()?.AppUpdateUrl;
+        var url = !string.IsNullOrEmpty(_forceUpdateUrl)
+            ? _forceUpdateUrl
+            : LoadBuiltinFullRegistry()?.AppUpdateUrl;
         if (!string.IsNullOrEmpty(url))
         {
             OS.ShellOpen(url);

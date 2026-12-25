@@ -43,7 +43,7 @@ def try_sign(registry: dict, key_path: Path) -> str | None:
               "可改用编辑器菜单「签名：签名服务器清单」")
         return None
     key = serialization.load_pem_private_key(key_path.read_bytes(), password=None)
-    payload = json.dumps(registry, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    payload = json.dumps(registry, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
     sig = key.sign(payload, padding.PKCS1v15(), hashes.SHA256())
     import base64
     return base64.b64encode(sig).decode("ascii")

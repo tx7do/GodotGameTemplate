@@ -11,8 +11,8 @@
     <Compile Remove="Tests/**/*.cs" />
   </ItemGroup>
 
-  <!-- ExportRelease 不引用编辑器程序集：addons/ 编辑器插件代码不参与导出编译 -->
-  <ItemGroup Condition="'$(Configuration)' == 'ExportRelease'">
+  <!-- ExportRelease / ExportDebug 不引用编辑器程序集：addons/ 编辑器插件代码不参与导出编译 -->
+  <ItemGroup Condition="'$(Configuration)' == 'ExportRelease' Or '$(Configuration)' == 'ExportDebug'">
     <Compile Remove="addons/**/*.cs" />
   </ItemGroup>
 

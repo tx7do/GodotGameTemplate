@@ -33,7 +33,13 @@ public static class Localization
         _inited = true;
     }
 
-    private static void OnSettingsChanged(PlayerSettings.SettingsChanged e) => LanguageChanged?.Invoke();
+    private static void OnSettingsChanged(PlayerSettings.SettingsChanged e)
+    {
+        if (e.Field is nameof(PlayerSettings.Language) or null)
+        {
+            LanguageChanged?.Invoke();
+        }
+    }
 
     /// <summary>切换语言（持久化由 PlayerSettings 完成，广播由 Changed 联动）。</summary>
     public static void SetLanguage(string lang) => PlayerSettings.Language = lang;

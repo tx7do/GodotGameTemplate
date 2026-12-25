@@ -31,11 +31,18 @@ public static class LocalizationFiles
                 var json = file?.GetAsText();
                 if (!string.IsNullOrEmpty(json))
                 {
-                    var entries = JsonSerializer.Deserialize(json, TemplateJsonContext.Default.DictionaryStringString);
-                    if (entries != null)
+                    try
                     {
-                        Localization.SetTable(lang, entries);
-                        GD.Print($"[LocalizationFiles] {lang}: {entries.Count} entries ← {resDir}/{name}");
+                        var entries = JsonSerializer.Deserialize(json, TemplateJsonContext.Default.DictionaryStringString);
+                        if (entries != null)
+                        {
+                            Localization.SetTable(lang, entries);
+                            GD.Print($"[LocalizationFiles] {lang}: {entries.Count} entries ← {resDir}/{name}");
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        GD.PushWarning($"[LocalizationFiles] failed to parse {resDir}/{name}: {e.Message}");
                     }
                 }
             }

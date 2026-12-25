@@ -83,8 +83,8 @@ public sealed class SaveSystemTests
     [TestCase]
     public void Versioned_MigratesUpTheChain()
     {
-        // 写 v1 结构（直接写旧 JSON，模拟老档）
-        AtomicFile.WriteAllText(Paths.SlotFile(0, Key), """{"score":7}""");
+        // 写 v1 信封（模拟旧版带版本信封存档）
+        SaveSystem.SaveVersioned(Key, new SampleDataV1 { Score = 7 }, 1);
 
         var loaded = SaveSystem.LoadVersioned<SampleData>(Key, 2, (fromVersion, json) =>
         {
@@ -120,7 +120,7 @@ public sealed class SaveSystemTests
         SaveSystem.Save(Key, new SampleData { Score = 5, Level = "1" });
         var raw = AtomicFile.ReadAllBytes(Paths.SlotFile(0, Key));
         AssertThat(System.Text.Encoding.ASCII.GetString(raw, 0, 4)).IsEqual("GTS1"); // 密文落盘
-        AssertThat(System.Text.Encoding.UTF8.GetString(raw).Contains("Score")).IsFalse(); // 明文不泄漏
+        AssertThat(System.Text.Encoding.UTF8.GetString(raw).Contains("score")).IsFalse(); // 明文不泄漏
 
         var loaded = SaveSystem.Load<SampleData>(Key);
         AssertThat(loaded!.Score).IsEqual(5);
@@ -129,7 +129,7 @@ public sealed class SaveSystemTests
         SaveSystem.SetEncryptionKey("");
         SaveSystem.Save(Key, new SampleData { Score = 6 });
         var text = AtomicFile.ReadAllText(Paths.SlotFile(0, Key));
-        AssertThat(text.Contains("Score")).IsTrue();
+        AssertThat(text.Contains("score")).IsTrue();
         AssertThat(SaveSystem.Load<SampleData>(Key)!.Score).IsEqual(6);
     }
 

@@ -160,6 +160,11 @@ public partial class LevelView : Node
         _scoreLabel.Text = Localization.Format("ui.sample.score", _score);
     }
 
+    public override void _ExitTree()
+    {
+        Localization.LanguageChanged -= RefreshNotice;
+    }
+
     public static void ResetForTests() { }
 }
 

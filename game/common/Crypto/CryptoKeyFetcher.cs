@@ -38,14 +38,17 @@ public static class CryptoKeyFetcher
             return null;
         }
         var client = http ?? SharedHttp.Client;
+        var baseUrl = serverBase.TrimEnd('/');
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
-            using var resp = await client.GetAsync($"{serverBase}/{ServerKeyPath}", ct);
+            using var resp = await client.GetAsync($"{baseUrl}/{ServerKeyPath}", timeoutCts.Token);
             if (!resp.IsSuccessStatusCode)
             {
                 return null;
             }
-            var key = (await resp.Content.ReadAsStringAsync(ct)).Trim();
+            var key = (await resp.Content.ReadAsStringAsync(timeoutCts.Token)).Trim();
             return key.Length == 0 ? null : key;
         }
         catch (Exception)

@@ -101,8 +101,13 @@ public sealed class HotUpdateLocalServer
             relative = "games.json";
         }
 
-        var filePath = Path.GetFullPath(Path.Combine(_rootDir, relative));
-        if (!filePath.StartsWith(Path.GetFullPath(_rootDir), StringComparison.OrdinalIgnoreCase))
+        var rootFull = Path.GetFullPath(_rootDir);
+        var rootWithSep = rootFull.EndsWith(Path.DirectorySeparatorChar)
+            ? rootFull
+            : rootFull + Path.DirectorySeparatorChar;
+        var filePath = Path.GetFullPath(Path.Combine(rootFull, relative));
+        if (!filePath.Equals(rootFull, StringComparison.OrdinalIgnoreCase) &&
+            !filePath.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase))
         {
             Respond(ctx, 403, "forbidden");
             return;

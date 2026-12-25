@@ -33,7 +33,8 @@ jobs:
       - name: Download Godot 4.8 (.NET edition)
         shell: pwsh
         run: |
-          $url = "https://github.com/godotengine/godot-builds/releases/download/$env:GODOT_VERSION-stable/Godot_v$($env:GODOT_VERSION -replace '-stable','')-stable_mono_win64.zip"
+          $ver = $env:GODOT_VERSION -replace '-stable',''
+          $url = "https://github.com/godotengine/godot-builds/releases/download/$ver-stable/Godot_v$ver-stable_mono_win64.zip"
           Invoke-WebRequest -Uri $url -OutFile godot.zip
           Expand-Archive godot.zip -DestinationPath godot
           Remove-Item godot.zip
@@ -70,10 +71,10 @@ jobs:
       - name: Download Godot 4.8 (.NET edition) + mono export templates
         shell: pwsh
         run: |
-          $ver = $env:GODOT_VERSION
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot-builds/releases/download/$ver-stable/Godot_v$($ver -replace '-stable','')-stable_mono_win64.zip" -OutFile godot.zip
+          $ver = $env:GODOT_VERSION -replace '-stable',''
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot-builds/releases/download/$ver-stable/Godot_v$ver-stable_mono_win64.zip" -OutFile godot.zip
           Expand-Archive godot.zip -DestinationPath godot
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot-builds/releases/download/$ver-stable/Godot_v$($ver -replace '-stable','')-stable_mono_export_templates.tpz" -OutFile templates.tpz
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot-builds/releases/download/$ver-stable/Godot_v$ver-stable_mono_export_templates.tpz" -OutFile templates.tpz
           Expand-Archive templates.tpz -DestinationPath templates_tmp
           New-Item -ItemType Directory -Force -Path "$env:APPDATA\Godot\export_templates\4.8.stable.mono" | Out-Null
           Copy-Item templates_tmp/templates/* "$env:APPDATA\Godot\export_templates\4.8.stable.mono/" -Recurse -Force

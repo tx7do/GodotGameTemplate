@@ -108,7 +108,7 @@ public sealed partial class ResultPanel : CanvasLayer
     {
         _titleLabel.Text = Localization.Get(_titleKey);
         _scoreLabel.Text = Localization.Format("ui.sample.score", _score);
-        _restartButton.Text = Localization.Get("ui.flow.restart");
+        _restartButton.Text = Localization.Get("ui.result.again");
         _nextButton.Text = Localization.Get("ui.sample.next_level");
         _homeButton.Text = Localization.Get("ui.menu.exit_game");
     }

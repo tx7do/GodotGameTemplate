@@ -86,5 +86,6 @@ public sealed class GameInfo
     [JsonPropertyName("size")]
     public long Size { get; set; }
 
+    [JsonIgnore]
     public bool IsLocal => string.IsNullOrEmpty(Md5);
 }

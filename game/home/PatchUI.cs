@@ -94,6 +94,8 @@ public sealed partial class PatchUI : CanvasLayer
     public void ShowProgress(string key, params object?[] args)
     {
         _showBar = true;
+        _retryButton.Visible = false;
+        _updateButton.Visible = false;
         SetText(key, args);
     }
 

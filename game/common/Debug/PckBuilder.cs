@@ -57,18 +57,37 @@ public static class PckBuilder
 
             var pckPath = Path.Combine(outDir, game.Id + ".pck");
             using var packer = new PckPacker();
-            packer.PckStart(pckPath, 32, encryptionKey.Length > 0 ? encryptionKey : "0000000000000000000000000000000000000000000000000000000000000000");
+            var startErr = packer.PckStart(pckPath, 32, encryptionKey.Length > 0 ? encryptionKey : "0000000000000000000000000000000000000000000000000000000000000000");
+            if (startErr != Error.Ok)
+            {
+                GD.PushError($"[PckBuilder] PckStart 失败：{game.Id} ({startErr})");
+                return false;
+            }
             var count = 0;
             var encrypted = 0;
             foreach (var file in ListFilesRecursive(dir))
             {
-                packer.AddFile(file, file, encryptionKey.Length > 0);
+                var addErr = packer.AddFile(file, file, encryptionKey.Length > 0);
+                if (addErr != Error.Ok)
+                {
+                    GD.PushError($"[PckBuilder] AddFile 失败：{file} ({addErr})");
+                    return false;
+                }
                 count++;
                 encrypted += encryptionKey.Length > 0 ? 1 : 0;
             }
-            packer.Flush();
+            var flushErr = packer.Flush();
+            if (flushErr != Error.Ok)
+            {
+                GD.PushError($"[PckBuilder] Flush 失败：{game.Id} ({flushErr})");
+                return false;
+            }
 
-            var md5 = Convert.ToHexString(MD5.HashData(File.ReadAllBytes(pckPath))).ToLowerInvariant();
+            string md5;
+            using (var fs = File.OpenRead(pckPath))
+            {
+                md5 = Convert.ToHexString(MD5.HashData(fs)).ToLowerInvariant();
+            }
             var size = new FileInfo(pckPath).Length;
             GD.Print($"PCK_BUILT {game.Id} md5={md5} size={size} files={count} encrypted={encrypted}");
         }

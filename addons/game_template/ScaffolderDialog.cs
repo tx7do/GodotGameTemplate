@@ -117,7 +117,7 @@ public sealed partial class ScaffolderDialog : ConfirmationDialog
         WriteRes(path, sb.ToString());
     }
 
-    private static string Json(string s) => System.Text.Json.JsonEncodedText.Encode(s).ToString();
+    private static string Json(string s) => System.Text.Json.JsonSerializer.Serialize(s);
 
     private static string ToPascal(string snake)
     {

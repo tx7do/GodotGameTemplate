@@ -118,9 +118,12 @@ public sealed partial class AudioManager : Node
         }
     }
 
-    public void StopBgm(float fadeSeconds = 0.5f)
+    public void StopBgm(float fadeSeconds = 0.5f, bool clearPath = true)
     {
-        _currentBgmPath = null;
+        if (clearPath)
+        {
+            _currentBgmPath = null;
+        }
         KillBgmTween();
         if (!_bgm.Playing)
         {
@@ -131,11 +134,12 @@ public sealed partial class AudioManager : Node
             _bgm.Stop();
             return;
         }
+        var stopToken = _currentBgmPath;
         _bgmTween = CreateTween();
         _bgmTween.TweenProperty(_bgm, "volume_db", -40f, fadeSeconds);
         _bgmTween.TweenCallback(Callable.From(() =>
         {
-            if (_currentBgmPath == null)
+            if (_currentBgmPath == null || (!GameSettings.Music && _currentBgmPath == stopToken))
             {
                 _bgm.Stop();
             }
@@ -173,7 +177,7 @@ public sealed partial class AudioManager : Node
         {
             if (!GameSettings.Music)
             {
-                StopBgm(0.2f);
+                StopBgm(0.2f, clearPath: false);
             }
             else if (_currentBgmPath != null)
             {
@@ -194,6 +198,12 @@ public sealed partial class AudioManager : Node
 
     public override void _ExitTree()
     {
+        if (_settingsSubscribed)
+        {
+            GameSettings.Changed -= OnSettingsChanged;
+            _settingsSubscribed = false;
+        }
+        KillBgmTween();
         if (Instance == this)
         {
             Instance = null;

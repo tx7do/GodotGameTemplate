@@ -137,6 +137,7 @@ public static class GameUpdateManager
     public static async Task<bool> DownloadGameAsync(GameInfo game, CancellationToken ct = default)
     {
         CurrentGameId = game.Id;
+        CurrentProgress = 0;
         for (int attempt = 0; ; attempt++)
         {
             try
@@ -212,7 +213,7 @@ public static class GameUpdateManager
         idleCts.CancelAfter(IdleTimeoutMs);
 
         await using var file = File.Create(destPath);
-        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+        await using var stream = await resp.Content.ReadAsStreamAsync(idleCts.Token);
         long total = game.Size > 0 ? game.Size : resp.Content.Headers.ContentLength ?? 0;
         await CopyWithIdleTimeoutAsync(stream, file, total, url, idleCts, ct);
     }

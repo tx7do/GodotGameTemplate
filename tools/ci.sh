@@ -17,15 +17,25 @@ ok() { echo "[ci] ✓ $*"; }
 
 run_build() {
   echo "[ci] dotnet build..."
-  (cd "$ROOT" && dotnet build 2>&1 | grep -E " error | warning " && fail "构建有警告/错误") || true
-  (cd "$ROOT" && dotnet build 2>&1 | tail -3)
+  local out
+  out="$(cd "$ROOT" && dotnet build 2>&1)"
+  local code=$?
+  echo "$out" | tail -3
+  [ "$code" = "0" ] || fail "构建失败（退出码 $code）"
+  if echo "$out" | grep -qE " error | warning "; then
+    echo "$out" | grep -E " error | warning "
+    fail "构建有警告/错误"
+  fi
   ok build
 }
 
 run_test_pure() {
   echo "[ci] 纯逻辑测试..."
-  (cd "$ROOT" && dotnet test --filter "FullyQualifiedName~Tests.Pure" 2>&1 | tail -2)
-  (cd "$ROOT" && dotnet test --filter "FullyQualifiedName~Tests.Pure" 2>&1 | grep -q "已通过!") || fail "纯逻辑测试未全绿"
+  local out
+  out="$(cd "$ROOT" && dotnet test --filter "FullyQualifiedName~Tests.Pure" 2>&1)"
+  local code=$?
+  echo "$out" | tail -3
+  [ "$code" = "0" ] || fail "纯逻辑测试未全绿（退出码 $code）"
   ok test-pure
 }
 
@@ -72,11 +82,13 @@ run_verify_hotupdate() {
   echo "[ci] 部署清单..."
   (cd "$ROOT" && python tools/deploy.py --apply >/dev/null) || fail "deploy 失败"
   echo "[ci] 起本地服..."
-  python "$ROOT/tools/serve_hotupdate.py" --port 18090 >/tmp/ggt_serve.log 2>&1 &
+  trap kill_dev_servers EXIT
+  python "$ROOT/tools/serve_hotupdate.py" --port 8080 >/tmp/ggt_serve.log 2>&1 &
   sleep 2
   rm -rf "$APPDATA/Godot/app_userdata/godot_game_template/cache" 2>/dev/null
   run_player_smoke "$ROOT/Build/Windows/GameTemplate.exe"
   kill_dev_servers
+  trap - EXIT
   ok verify-hotupdate
 }
 
@@ -89,6 +101,10 @@ run_export() {
   # PCK 加密密钥注入：热更 PCK 的解密密钥在导出主包时固化（engine 启动时读一次），
   # 所以导出前把密钥写进 project.godot，导出后还原（project.godot 入库态保持无密钥）
   local proj="$ROOT/project.godot"
+  restore_project_godot() {
+    [ -f "$proj.bak" ] && mv "$proj.bak" "$proj" && echo "[ci] project.godot 已还原（密钥不入库）"
+  }
+  trap restore_project_godot EXIT
   local key=""
   [ -f "$ROOT/game/configs/pck_encryption_key.txt" ] && key=$(tr -d '[:space:]' < "$ROOT/game/configs/pck_encryption_key.txt")
   if [ -n "$key" ]; then
@@ -108,7 +124,8 @@ PYEOF
 
   "$GODOT_BIN" --path "$ROOT" --export-release "Windows Desktop" Build/Windows/GameTemplate.exe >/tmp/ggt_export.log 2>&1
   code=$?
-  [ -f "$proj.bak" ] && mv "$proj.bak" "$proj" && echo "[ci] project.godot 已还原（密钥不入库）"
+  restore_project_godot
+  trap - EXIT
   [ "$code" = "0" ] || fail "导出失败（退出码 $code，日志 /tmp/ggt_export.log；headless 导出有上游段错误，这里走窗口模式）"
   ls -la "$ROOT/Build/Windows/"
   ok export

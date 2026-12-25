@@ -166,9 +166,9 @@ public sealed partial class SettingsPanel : CanvasLayer
 
     private void SyncFromSettings()
     {
-        _musicToggle.ButtonPressed = GameSettings.Music;
-        _sfxToggle.ButtonPressed = GameSettings.Sfx;
-        _vibrationToggle.ButtonPressed = GameSettings.Vibration;
+        _musicToggle.SetPressedNoSignal(GameSettings.Music);
+        _sfxToggle.SetPressedNoSignal(GameSettings.Sfx);
+        _vibrationToggle.SetPressedNoSignal(GameSettings.Vibration);
         var fpsIndex = Array.IndexOf(PlayerSettings.FrameRateChoices, GameSettings.TargetFrameRate);
         _frameRateOption.Selected = fpsIndex < 0 ? 1 : fpsIndex;
     }
@@ -225,6 +225,10 @@ public sealed partial class SettingsPanel : CanvasLayer
 
     public override void _Process(double delta)
     {
+        if (!Visible)
+        {
+            return;
+        }
         // 待确认态 3 秒超时还原
         if (_clearArmedUntil != DateTime.MinValue && DateTime.UtcNow >= _clearArmedUntil)
         {

@@ -52,6 +52,7 @@ public partial class LevelView : Node
 {{
     [Export] public string LevelId {{ get; set; }} = "1";
     private int _score;
+    private Label _scoreLabel = null!;
 
     public override void _Ready()
     {{
@@ -62,7 +63,7 @@ public partial class LevelView : Node
         center.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(center);
         var box = UiBuilder.CreateVBox(center, 10);
-        var scoreLabel = UiBuilder.CreateLabel(box, "0", 24, align: HorizontalAlignment.Center);
+        _scoreLabel = UiBuilder.CreateLabel(box, "0", 24, align: HorizontalAlignment.Center);
         UiBuilder.CreateButton(box, "加分", 18, OnAddScore);
         UiBuilder.CreateButton(box, "返回大厅", 14, () => GameRuntime.RequestReturnToHall());
         _ = LevelId;
@@ -71,6 +72,7 @@ public partial class LevelView : Node
     private void OnAddScore()
     {{
         _score++;
+        _scoreLabel.Text = _score.ToString();
         PlatformService.ReportEvent("score_gained", new Dictionary<string, string>
         {{
             ["level"] = LevelId,

@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "endpoint": "",
+  "app_id": "",
+  "app_secret": "",
+  "path": "/uba/v1/report",
+  "batch_size": 20,
+  "flush_interval_ms": 5000,
+  "max_retries": 3,
+  "timeout_ms": 8000,
+  "retry_base_delay_ms": 1000,
+  "debug": false
+}

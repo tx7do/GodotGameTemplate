@@ -11,7 +11,7 @@ public class PlatformStub : IPlatform
 {
     public static readonly PlatformStub Instance = new();
 
-    public string Name => "Stub";
+    public virtual string Name => "Stub";
 
     public Task<bool> InitAsync()
     {
@@ -35,6 +35,7 @@ public class PlatformStub : IPlatform
     public void ReportEvent(string eventId, IReadOnlyDictionary<string, string>? props = null)
     {
         GD.Print($"[Platform/Stub] event: {eventId}{(props != null ? $" {string.Join(",", props.Select(p => $"{p.Key}={p.Value}"))}" : "")}");
+        UbaAnalytics.Track(eventId, props);
     }
 }
 
@@ -46,7 +47,7 @@ public sealed class PlatformAndroid : PlatformStub
 {
     public static readonly new PlatformAndroid Instance = new();
 
-    public new string Name => "Android";
+    public override string Name => "Android";
 }
 
 /// <summary>
@@ -56,5 +57,5 @@ public sealed class PlatformSteam : PlatformStub
 {
     public static readonly new PlatformSteam Instance = new();
 
-    public new string Name => "Steam";
+    public override string Name => "Steam";
 }

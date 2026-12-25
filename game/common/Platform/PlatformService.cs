@@ -14,6 +14,7 @@ public static class PlatformService
     /// <summary>Bootstrap 启动时调用一次。</summary>
     public static void Init()
     {
+        UbaAnalytics.InitFromConfig();
         Current = Select();
         GD.Print($"[PlatformService] active: {Current.Name}");
         _ = Current.InitAsync();
